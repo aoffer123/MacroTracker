@@ -1,0 +1,74 @@
+"use client";
+
+/**
+ * Controls which bottom sheet is open and shows short toasts.
+ * Any screen can call `openSheet(...)` without prop-drilling.
+ */
+
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import type { ID, ISODate, MealType } from "@/lib/types";
+
+export type SheetState =
+  | { kind: "addFood"; date: ISODate; mealType?: MealType; foodId?: ID }
+  | { kind: "foodForm"; foodId?: ID; prefillName?: string; then?: { date: ISODate; mealType?: MealType } }
+  | { kind: "addMeal"; date: ISODate; mealType?: MealType; mealId?: ID }
+  | { kind: "mealForm"; mealId?: ID }
+  | { kind: "editEntry"; entryId: ID }
+  | { kind: "copy"; date: ISODate; mealType?: MealType };
+
+export interface Toast {
+  id: number;
+  message: string;
+  action?: { label: string; onClick: () => void };
+}
+
+interface UIState {
+  sheet: SheetState | null;
+  openSheet: (s: SheetState) => void;
+  closeSheet: () => void;
+  toast: Toast | null;
+  showToast: (message: string, action?: Toast["action"]) => void;
+  dismissToast: () => void;
+}
+
+const UIContext = createContext<UIState | null>(null);
+
+export function UIProvider({ children }: { children: ReactNode }) {
+  const [sheet, setSheet] = useState<SheetState | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissToast = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((message: string, action?: Toast["action"]) => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast({ id: Date.now(), message, action });
+    timer.current = setTimeout(() => setToast(null), action ? 5000 : 2600);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      sheet,
+      openSheet: (s: SheetState) => {
+        dismissToast();
+        setSheet(s);
+      },
+      closeSheet: () => setSheet(null),
+      toast,
+      showToast,
+      dismissToast,
+    }),
+    [sheet, toast, showToast, dismissToast],
+  );
+
+  return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
+}
+
+export function useUI(): UIState {
+  const ctx = useContext(UIContext);
+  if (!ctx) throw new Error("useUI must be used inside UIProvider");
+  return ctx;
+}

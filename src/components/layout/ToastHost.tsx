@@ -1,0 +1,32 @@
+"use client";
+
+import { CheckCircle2 } from "lucide-react";
+import { useUI } from "@/state/UIProvider";
+
+export function ToastHost() {
+  const { toast, dismissToast } = useUI();
+  return (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6">
+      {toast && (
+        <div key={toast.id} role="status" className="pointer-events-auto flex max-w-md animate-toast-in items-center gap-3 rounded-2xl bg-ink py-2.5 pl-4 pr-2 text-[14px] text-white shadow-float">
+          <CheckCircle2 className="size-[18px] shrink-0 text-brand-200" aria-hidden />
+          <span className="min-w-0 flex-1">{toast.message}</span>
+          {toast.action ? (
+            <button
+              type="button"
+              onClick={() => {
+                toast.action!.onClick();
+                dismissToast();
+              }}
+              className="h-9 rounded-xl px-3 font-semibold text-brand-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-200"
+            >
+              {toast.action.label}
+            </button>
+          ) : (
+            <span className="w-2" />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
