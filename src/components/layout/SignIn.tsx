@@ -9,11 +9,11 @@ import { TextField } from "@/components/ui/Field";
 import { Avatar, Logo } from "./Nav";
 
 /**
- * Lightweight profile picker. There is no password yet; real auth will
- * replace this screen and supply the user id from a session instead.
+ * This-device mode: a lightweight profile picker with no password.
+ * Cloud mode uses AccountSignIn instead.
  */
 export function SignIn() {
-  const { users, signIn, createProfile } = useAppData();
+  const { profiles: users, selectProfile: signIn, createProfile } = useAppData();
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
 
@@ -76,7 +76,7 @@ export function SignIn() {
             Create profile
           </Button>
         </form>
-        <p className="mt-4 text-center text-[12px] text-faint">Data is saved on this device.</p>
+        <p className="mt-4 text-center text-[12px] text-faint">Data is saved on this device only.</p>
       </div>
     </main>
   );

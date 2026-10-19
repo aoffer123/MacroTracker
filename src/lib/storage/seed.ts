@@ -11,6 +11,8 @@ import type { Database, DiaryEntry, Food, FoodSnapshot, Meal, MealType, User } f
 
 export const DB_VERSION = 1;
 
+export const DEFAULT_GOALS = { calorieGoal: 2000, proteinGoal: 150, carbGoal: 200, fatGoal: 65 };
+
 type FoodSeed = Pick<Food, "name" | "servingAmount" | "servingUnit" | "protein" | "carbs" | "fat"> & { calories?: number };
 
 const STARTER_FOODS: FoodSeed[] = [
@@ -45,6 +47,12 @@ function makeFood(userId: string, seed: FoodSeed, createdAt: string): Food {
 }
 
 const snapshotOf = (food: Food): FoodSnapshot => snapshotFood(food);
+
+/** A few everyday foods so a brand-new account isn't empty. */
+export function buildStarterFoods(userId: string): Food[] {
+  const now = nowISO();
+  return STARTER_FOODS.map((f) => makeFood(userId, f, now));
+}
 
 function makeUser(username: string, goals: Pick<User, "calorieGoal" | "proteinGoal" | "carbGoal" | "fatGoal">, extra: Partial<User> = {}): User {
   return { id: createId("user"), username, displayName: username, createdAt: nowISO(), ...goals, ...extra };

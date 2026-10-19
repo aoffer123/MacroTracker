@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LogOut, Trash2, Users } from "lucide-react";
+import { BackupCard } from "@/components/profile/BackupCard";
 import { calculateCaloriesFromMacros, formatCalories } from "@/lib/nutrition";
 import type { User } from "@/lib/types";
 import { hasErrors, parseNumber, validateGoal } from "@/lib/validation";
@@ -35,7 +36,7 @@ export default function ProfilePage() {
 }
 
 function ProfileForm({ user }: { user: User }) {
-  const { updateProfile, signOut, deleteProfile, foods, meals, entries } = useAppData();
+  const { updateProfile, signOut, deleteAccount, foods, meals, entries, mode } = useAppData();
   const { showToast } = useUI();
   const [form, setForm] = useState(() => toForm(user));
   const [errors, setErrors] = useState<Partial<Record<keyof ReturnType<typeof toForm>, string>>>({});
@@ -86,6 +87,7 @@ function ProfileForm({ user }: { user: User }) {
         <Avatar name={user.displayName} size={56} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-semibold">{user.displayName}</p>
+          {mode === "cloud" && <p className="truncate text-[13px] text-muted">{user.username}</p>}
           <p className="text-[13px] text-muted">
             {foods.length} foods · {meals.length} meals · {new Set(entries.map((e) => e.date)).size} days logged
           </p>
@@ -129,16 +131,27 @@ function ProfileForm({ user }: { user: User }) {
         </div>
       </form>
 
+      <SectionTitle>Your data</SectionTitle>
+      <BackupCard />
+
       <SectionTitle>Account</SectionTitle>
       <Card className="grid gap-2 p-2">
-        <Button variant="ghost" block className="justify-start" onClick={signOut} icon={<Users className="size-5" aria-hidden />}>
-          Switch profile
-        </Button>
+        {mode === "local" && (
+          <Button variant="ghost" block className="justify-start" onClick={signOut} icon={<Users className="size-5" aria-hidden />}>
+            Switch profile
+          </Button>
+        )}
         <Button variant="ghost" block className="justify-start" onClick={signOut} icon={<LogOut className="size-5" aria-hidden />}>
           Log out
         </Button>
-        <ConfirmButton variant="ghost" block className="justify-start text-danger" onConfirm={deleteProfile} confirmLabel="Tap again to delete this profile and all its data">
-          <Trash2 className="size-5" aria-hidden /> Delete profile
+        <ConfirmButton
+          variant="ghost"
+          block
+          className="justify-start text-danger"
+          onConfirm={() => deleteAccount().catch(() => undefined)}
+          confirmLabel={mode === "cloud" ? "Tap again to delete your account and all its data" : "Tap again to delete this profile and all its data"}
+        >
+          <Trash2 className="size-5" aria-hidden /> {mode === "cloud" ? "Delete account" : "Delete profile"}
         </ConfirmButton>
       </Card>
       <p className="mt-3 px-1 text-center text-[12px] text-faint">Goals are set manually. Plateful doesn’t make health recommendations.</p>

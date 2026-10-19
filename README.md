@@ -7,7 +7,7 @@ A mobile-first calorie and macro tracker built with Next.js, React, TypeScript a
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # nutrition math tests
+npm test           # nutrition math + backup tests
 npm run build      # production build
 ```
 
@@ -47,27 +47,39 @@ src/
     units.ts              unit list and conversions
     diary.ts              pure builders for entries, meal expansion, copying, recents
     validation.ts         form rules and messages
-    storage/              DataRepository interface, localStorage adapter, seed data
+    backup.ts             export/import backup files
+    storage/              Backend interfaces, Supabase backend, localStorage backend, seed data
   state/
     AppDataProvider.tsx   signed-in user + that user's data and actions
     UIProvider.tsx        open sheet + toasts
 ```
 
-## How user data is separated
+## Two ways to run
 
-- Every `Food`, `Meal` and `DiaryEntry` has a `userId`.
-- `AppDataProvider` loads only the signed-in user's records and passes that `userId` on every write.
-- The repository filters reads by `userId` and rejects writes to records owned by someone else (`OwnershipError`).
-- "Signing in" just stores `currentUserId`. Logging out clears it.
+| Mode | When | Accounts | Where data lives |
+| --- | --- | --- | --- |
+| **Cloud** | `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set | Email + password | Supabase Postgres, synced to every device |
+| **On-device** | No keys set | Pick a profile, no password | This browser only (localStorage) |
 
-## Adding real auth and a database later
+The switch happens in `src/lib/storage/index.ts`. Screens never talk to storage directly; they use `AppDataProvider`, which talks to a `Backend` (`src/lib/storage/repository.ts`).
 
-1. Write a new class that implements `DataRepository` (`src/lib/storage/repository.ts`) and calls your API.
-2. Return it from `getRepository()` in `src/lib/storage/index.ts`.
-3. On the server, take the user id from the auth session (NextAuth, Clerk, Supabase…) instead of trusting the client.
-4. Replace `SignIn.tsx` with your auth provider's sign-in screen.
+### Cloud setup (Supabase + Vercel)
 
-No component changes are needed; they only talk to `AppDataProvider`.
+1. Create a Supabase project. In **SQL Editor**, run `supabase/schema.sql`.
+2. Copy the project URL and publishable key into `.env.local` (see `.env.example`) for local runs, and into Vercel's Environment Variables for the hosted site.
+3. In Supabase **Authentication → URL Configuration**, set the Site URL to your hosted address so password-reset links point there.
+4. Deploy on Vercel (import the GitHub repo, add the two variables, deploy).
+
+### How user data is kept separate
+
+- Every food, meal and diary entry has a `user_id`.
+- **Row-level security** in Postgres only lets a signed-in user read or write rows where `user_id = auth.uid()`. This is enforced by the database itself, so it holds even against a modified app.
+- The app also filters by user id on every call, as a second layer.
+- Deleting an account (Profile → Delete account) calls `delete_my_account()`, which removes the login and, through `on delete cascade`, every row it owned.
+
+### Moving data between devices or modes
+
+Profile → **Your data** → **Download** saves a JSON backup. **Import file** adds a backup to the signed-in account. Importing the same file twice doesn't create duplicates.
 
 ## Nutrition math
 

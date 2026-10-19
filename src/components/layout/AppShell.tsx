@@ -6,6 +6,7 @@ import { UIProvider } from "@/state/UIProvider";
 import { BottomNav, Logo, SideNav } from "./Nav";
 import { SheetHost } from "./SheetHost";
 import { SignIn } from "./SignIn";
+import { AccountSignIn, LoadError, NewPassword } from "./AccountSignIn";
 import { ToastHost } from "./ToastHost";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -19,16 +20,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function Gate({ children }: { children: ReactNode }) {
-  const { status } = useAppData();
+  const { status, mode, loadError, retryLoad, user } = useAppData();
 
-  if (status === "loading") {
+  if (status === "loading" || (status === "ready" && !user)) {
     return (
       <div className="flex min-h-dvh items-center justify-center" aria-busy="true">
         <Logo className="animate-pulse" />
       </div>
     );
   }
-  if (status === "signed-out") return <SignIn />;
+  if (status === "error") return <LoadError message={loadError ?? "Please check your connection."} onRetry={retryLoad} />;
+  if (status === "recovery") return <NewPassword />;
+  if (status === "signed-out") return mode === "cloud" ? <AccountSignIn /> : <SignIn />;
 
   return (
     <div className="flex min-h-dvh">
