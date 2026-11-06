@@ -7,7 +7,8 @@
  */
 
 import { createClient, type AuthError, type PostgrestError, type SupabaseClient, type User as AuthUser } from "@supabase/supabase-js";
-import type { DiaryEntry, Food, FoodSnapshot, ID, Meal, MealItem, MealType, Nutrition, User } from "../types";
+import type { MacroPlan, QuizAnswers } from "../macroCalculator";
+import type { DiaryEntry, Food, FoodSnapshot, ID, MacroQuizRecord, Meal, MealItem, MealType, Nutrition, User } from "../types";
 import { BackendError, type AuthEvent, type CloudAuth, type DataRepository, type SignUpResult, type UserPatch } from "./repository";
 import { buildStarterFoods, DEFAULT_GOALS } from "./seed";
 
@@ -22,6 +23,13 @@ interface ProfileRow {
   weight: number | null;
   target_weight: number | null;
   created_at: string;
+}
+interface MacroQuizRow {
+  user_id: string;
+  answers: QuizAnswers;
+  result: MacroPlan;
+  calculated_at: string;
+  applied_at: string | null;
 }
 interface FoodRow {
   id: string;
@@ -127,6 +135,21 @@ const fromEntry = (e: DiaryEntry): EntryRow => ({
   unit: e.unit,
   nutrition: e.nutrition,
   created_at: e.createdAt,
+});
+
+const toMacroQuizRecord = (r: MacroQuizRow): MacroQuizRecord => ({
+  userId: r.user_id,
+  answers: r.answers,
+  result: r.result,
+  calculatedAt: r.calculated_at,
+  appliedAt: r.applied_at,
+});
+const fromMacroQuizRecord = (r: MacroQuizRecord): MacroQuizRow => ({
+  user_id: r.userId,
+  answers: r.answers,
+  result: r.result,
+  calculated_at: r.calculatedAt,
+  applied_at: r.appliedAt,
 });
 
 // ---------- Friendly errors ----------
@@ -284,6 +307,38 @@ export class SupabaseBackend implements DataRepository, CloudAuth {
     const { data, error } = await this.client.from("profiles").update(row).eq("id", userId).select("*").single<ProfileRow>();
     if (error) throw friendly(error);
     return toUser(data, this.email);
+  }
+
+  // ---------- Latest macro quiz result ----------
+  async getMacroQuizResult(userId: ID): Promise<MacroQuizRecord | null> {
+    const { data, error } = await this.client
+      .from("macro_quiz_results")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle<MacroQuizRow>();
+    if (error) throw friendly(error);
+    return data ? toMacroQuizRecord(data) : null;
+  }
+
+  async saveMacroQuizResult(userId: ID, record: MacroQuizRecord): Promise<MacroQuizRecord> {
+    if (record.userId !== userId) throw new BackendError("That item belongs to another account.");
+    const { data, error } = await this.client
+      .from("macro_quiz_results")
+      .upsert(fromMacroQuizRecord(record), { onConflict: "user_id" })
+      .select("*")
+      .single<MacroQuizRow>();
+    if (error) throw friendly(error);
+    return toMacroQuizRecord(data);
+  }
+
+  async markMacroQuizApplied(userId: ID, appliedAt: string): Promise<void> {
+    const { error } = await this.client
+      .from("macro_quiz_results")
+      .update({ applied_at: appliedAt })
+      .eq("user_id", userId)
+      .select("user_id")
+      .single();
+    if (error) throw friendly(error);
   }
 
   // ---------- Generic helpers ----------

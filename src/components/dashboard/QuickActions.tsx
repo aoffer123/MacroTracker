@@ -1,6 +1,6 @@
 "use client";
 
-import { BookmarkPlus, PencilLine, Plus } from "lucide-react";
+import { BookmarkPlus, PencilLine, Plus, ScanBarcode } from "lucide-react";
 import type { ISODate } from "@/lib/types";
 import { useUI } from "@/state/UIProvider";
 
@@ -9,10 +9,11 @@ export function QuickActions({ date }: { date: ISODate }) {
   const actions = [
     { label: "Add Food", icon: Plus, onClick: () => openSheet({ kind: "addFood", date }), primary: true },
     { label: "Create Food", icon: PencilLine, onClick: () => openSheet({ kind: "foodForm", then: { date } }) },
+    { label: "Scan Barcode", icon: ScanBarcode, onClick: () => openSheet({ kind: "scan", then: { date } }) },
     { label: "Add Saved Meal", icon: BookmarkPlus, onClick: () => openSheet({ kind: "addMeal", date }) },
   ];
   return (
-    <div className="grid grid-cols-3 gap-2.5">
+    <div className="grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-4 lg:grid-cols-2">
       {actions.map(({ label, icon: Icon, onClick, primary }) => (
         <button
           key={label}

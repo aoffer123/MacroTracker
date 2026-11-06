@@ -15,9 +15,11 @@ import { todayISO } from "@/lib/date";
 import { buildEntry, copyEntries, expandMealToEntries, recentFoodIds, snapshotFood, updateEntry as applyEntryPatch } from "@/lib/diary";
 import { createId, nowISO } from "@/lib/id";
 import { calculateCaloriesFromMacros } from "@/lib/nutrition";
+import type { MacroPlan, QuizAnswers } from "@/lib/macroCalculator";
+import { isCatalogId } from "@/lib/foodCatalog";
 import { getBackend, isCloudEnabled } from "@/lib/storage";
 import type { SignUpResult, UserPatch } from "@/lib/storage/repository";
-import type { DiaryEntry, Food, ID, ISODate, Meal, MealItem, MealType, User } from "@/lib/types";
+import type { DiaryEntry, Food, ID, ISODate, MacroQuizRecord, Meal, MealItem, MealType, User } from "@/lib/types";
 import { reportError } from "./errors";
 
 export interface FoodInput {
@@ -57,6 +59,9 @@ interface AppData {
   meals: Meal[];
   entries: DiaryEntry[];
   recentFoods: Food[];
+  macroQuiz: MacroQuizRecord | null;
+  saveMacroQuizResult: (answers: QuizAnswers, result: MacroPlan) => Promise<MacroQuizRecord>;
+  markMacroQuizApplied: () => Promise<void>;
 
   diaryDate: ISODate;
   setDiaryDate: (date: ISODate) => void;
@@ -77,6 +82,8 @@ interface AppData {
   deleteAccount: () => Promise<void>;
 
   saveFood: (input: FoodInput, existingId?: ID) => Promise<Food>;
+  /** Library foods get copied into My Foods (reusing a match) before they're logged. */
+  ensureSavedFood: (food: Food) => Promise<Food>;
   deleteFood: (foodId: ID) => Promise<void>;
 
   saveMeal: (input: MealInput, existingId?: ID) => Promise<Meal>;
@@ -117,6 +124,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [foods, setFoods] = useState<Food[]>([]);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
+  const [macroQuiz, setMacroQuiz] = useState<MacroQuizRecord | null>(null);
   const [diaryDate, setDiaryDate] = useState<ISODate>(() => todayISO());
   const userIdRef = useRef<ID | null>(null);
 
@@ -126,6 +134,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setFoods([]);
     setMeals([]);
     setEntries([]);
+    setMacroQuiz(null);
   }, []);
 
   const refreshProfiles = useCallback(async () => {
@@ -144,12 +153,18 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         return;
       }
       const { data } = backend();
-      const [f, m, e] = await Promise.all([data.listFoods(u.id), data.listMeals(u.id), data.listEntries(u.id)]);
+      const [f, m, e, q] = await Promise.all([
+        data.listFoods(u.id),
+        data.listMeals(u.id),
+        data.listEntries(u.id),
+        data.getMacroQuizResult(u.id),
+      ]);
       userIdRef.current = u.id;
       setUser(u);
       setFoods(f);
       setMeals(m);
       setEntries(e);
+      setMacroQuiz(q);
       setDiaryDate(todayISO());
       setStatus("ready");
     },
@@ -282,6 +297,38 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     [backend, requireUser, loadUser],
   );
 
+  // ---------- Latest macro quiz result ----------
+  const saveMacroQuizResult = useCallback(
+    (answers: QuizAnswers, result: MacroPlan) =>
+      withReport(async () => {
+        const u = requireUser();
+        const record: MacroQuizRecord = {
+          userId: u.id,
+          answers,
+          result,
+          calculatedAt: nowISO(),
+          appliedAt: null,
+        };
+        const saved = await backend().data.saveMacroQuizResult(u.id, record);
+        setMacroQuiz(saved);
+        return saved;
+      }),
+    [backend, requireUser],
+  );
+
+  const markMacroQuizApplied = useCallback(
+    () =>
+      withReport(async () => {
+        const u = requireUser();
+        const appliedAt = nowISO();
+        await backend().data.markMacroQuizApplied(u.id, appliedAt);
+        setMacroQuiz((record) =>
+          record?.userId === u.id ? { ...record, appliedAt } : record,
+        );
+      }),
+    [backend, requireUser],
+  );
+
   // ---------- Foods ----------
   const saveFood = useCallback(
     (input: FoodInput, existingId?: ID) =>
@@ -308,6 +355,19 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         return food;
       }),
     [backend, requireUser, foods],
+  );
+
+  const ensureSavedFood = useCallback(
+    async (food: Food) => {
+      if (!isCatalogId(food.id)) return food;
+      const match = foods.find(
+        (f) => f.name.toLowerCase() === food.name.toLowerCase() && f.servingAmount === food.servingAmount && f.servingUnit === food.servingUnit,
+      );
+      if (match) return match;
+      const { name, servingAmount, servingUnit, protein, carbs, fat, calories } = food;
+      return saveFood({ name, servingAmount, servingUnit, protein, carbs, fat, calories });
+    },
+    [foods, saveFood],
   );
 
   const deleteFood = useCallback(
@@ -479,6 +539,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     meals,
     entries,
     recentFoods,
+    macroQuiz,
+    saveMacroQuizResult,
+    markMacroQuizApplied,
     diaryDate,
     setDiaryDate,
     entriesForDate,
@@ -493,6 +556,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     updateProfile,
     deleteAccount,
     saveFood,
+    ensureSavedFood,
     deleteFood,
     saveMeal,
     duplicateMeal,

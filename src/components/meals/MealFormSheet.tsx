@@ -33,7 +33,7 @@ const nextKey = () => `d${++draftKey}`;
 
 /** Create or edit a reusable meal made of several foods. */
 export function MealFormSheet({ mealId }: { mealId?: ID }) {
-  const { meals, foods, foodsById, recentFoods, saveMeal, deleteMeal, duplicateMeal } = useAppData();
+  const { meals, foods, foodsById, recentFoods, saveMeal, deleteMeal, duplicateMeal, ensureSavedFood } = useAppData();
   const { closeSheet, openSheet, showToast } = useUI();
   const existing = mealId ? meals.find((m) => m.id === mealId) : undefined;
 
@@ -57,7 +57,8 @@ export function MealFormSheet({ mealId }: { mealId?: ID }) {
 
   const update = (key: string, patch: Partial<DraftItem>) => setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
 
-  const addFood = (food: Food) => {
+  const addFood = async (picked: Food) => {
+    const food = await ensureSavedFood(picked);
     setItems((list) => [...list, { key: nextKey(), foodId: food.id, food: snapshotFood(food), quantity: formatAmount(food.servingAmount), unit: food.servingUnit }]);
     setPicking(false);
   };
@@ -74,13 +75,13 @@ export function MealFormSheet({ mealId }: { mealId?: ID }) {
   };
 
   if (creating) {
-    return <InlineCreateFood prefill={creating.prefill} onBack={() => setCreating(null)} onClose={closeSheet} onCreated={(f) => { setCreating(null); addFood(f); }} />;
+    return <InlineCreateFood prefill={creating.prefill} onBack={() => setCreating(null)} onClose={closeSheet} onCreated={(f) => { setCreating(null); void addFood(f); }} />;
   }
 
   if (picking) {
     return (
       <Sheet open tall title="Add to Meal" subtitle={name || "New meal"} onClose={closeSheet} onBack={() => setPicking(false)}>
-        <FoodPicker foods={foods} recent={recentFoods} onSelect={addFood} selectLabel="Add" onCreate={(prefill) => setCreating({ prefill })} />
+        <FoodPicker foods={foods} recent={recentFoods} onSelect={(f) => void addFood(f)} selectLabel="Add" onCreate={(prefill) => setCreating({ prefill })} />
       </Sheet>
     );
   }
@@ -212,7 +213,7 @@ export function MealFormSheet({ mealId }: { mealId?: ID }) {
 /** Create a food without leaving the meal builder (keeps the draft intact). */
 function InlineCreateFood({ prefill, onBack, onClose, onCreated }: { prefill?: string; onBack: () => void; onClose: () => void; onCreated: (f: Food) => void }) {
   const { saveFood } = useAppData();
-  const form = useFoodForm(undefined, prefill);
+  const form = useFoodForm(undefined, prefill ? { name: prefill } : undefined);
   const formId = useId();
   const save = async () => {
     const input = form.submit();

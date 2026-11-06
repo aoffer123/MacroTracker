@@ -15,7 +15,7 @@ export const DEFAULT_GOALS = { calorieGoal: 2000, proteinGoal: 150, carbGoal: 20
 
 type FoodSeed = Pick<Food, "name" | "servingAmount" | "servingUnit" | "protein" | "carbs" | "fat"> & { calories?: number };
 
-const STARTER_FOODS: FoodSeed[] = [
+export const STARTER_FOODS: FoodSeed[] = [
   { name: "Chicken Breast", servingAmount: 100, servingUnit: "g", protein: 31, carbs: 0, fat: 3.6 },
   { name: "White Rice, cooked", servingAmount: 100, servingUnit: "g", protein: 2.7, carbs: 28, fat: 0.3 },
   { name: "Eggs", servingAmount: 1, servingUnit: "piece", protein: 6.3, carbs: 0.4, fat: 4.8 },
@@ -138,5 +138,6 @@ export function buildSeedDatabase(): Database {
     foods: [...allisonFoods, ...jordanFoods],
     meals,
     entries,
+    macroQuizResults: [],
   };
 }

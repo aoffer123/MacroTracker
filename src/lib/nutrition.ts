@@ -118,3 +118,16 @@ export function formatGrams(value: number): string {
 function safe(n: number): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
+
+export type ZoneStatus = "none" | "under" | "zone" | "over";
+
+/** "Close enough" counts: within 10% of a goal is in the zone. */
+export const ZONE_TOLERANCE = 0.1;
+
+export function zoneStatus(consumed: number, goal: number): ZoneStatus {
+  if (!(goal > 0)) return "none";
+  const r = consumed / goal;
+  if (r < 1 - ZONE_TOLERANCE) return "under";
+  if (r <= 1 + ZONE_TOLERANCE) return "zone";
+  return "over";
+}

@@ -29,6 +29,16 @@ Two demo profiles are seeded on first launch: **Allison** (2,000 cal / 150P / 20
 - Profile: calorie and macro goals, display name, weight, target weight
 - Friendly inline validation, empty states, keyboard and screen reader friendly controls
 
+## Beginner features
+
+- **Learn tab:** Macros 101 (plain-English protein/carbs/fat, calorie math, common questions), a 2-minute **macro quiz** (Mifflin-St Jeor with gentle deficits, calorie floors and an adults-only check), and a **hand-portion guide** personalized to your goals
+- **What's left, in real food:** remaining macros translated into foods ("1½ chicken breasts")
+- **Food badges:** "Protein-rich", "Mostly carbs", "Mostly fat", "Protein + fat", "Mixed"
+- **Close enough zones:** within 10% of a goal shows green; over is amber, never red
+- **Encouragement:** logging streak, daily wins, and a first-week checklist
+- **Food library:** 100+ everyday foods (typical USDA-based values), copied into My Foods when used
+- **Barcode scanning:** live camera, a photo, or typing the number; looked up in Open Food Facts and opened in Create Food to double-check
+
 ## Project structure
 
 ```

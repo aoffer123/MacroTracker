@@ -5,7 +5,6 @@ import { MEAL_LABELS } from "@/lib/meals";
 import { calculateMealTotals, formatCalories } from "@/lib/nutrition";
 import type { DiaryEntry, ISODate, MealType } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
-import { MacroInline } from "@/components/ui/MacroInline";
 import { useUI } from "@/state/UIProvider";
 import { EntryRow } from "./EntryRow";
 
@@ -17,60 +16,153 @@ interface Props {
 
 export function MealSection({ mealType, date, entries }: Props) {
   const { openSheet } = useUI();
+
   const totals = calculateMealTotals(entries);
   const label = MEAL_LABELS[mealType];
   const headingId = `meal-${mealType}-${date}`;
+  const hasEntries = entries.length > 0;
+
+  const macros = [
+    {
+      label: "Protein",
+      value: totals.protein,
+      color: "text-protein-ink",
+    },
+    {
+      label: "Carbs",
+      value: totals.carbs,
+      color: "text-carbs-ink",
+    },
+    {
+      label: "Fat",
+      value: totals.fat,
+      color: "text-fat-ink",
+    },
+  ];
 
   return (
     <Card className="overflow-hidden" role="region" aria-labelledby={headingId}>
-      <div className="flex items-start justify-between gap-3 px-4 pb-2 pt-4">
-        <div className="min-w-0">
-          <h3 id={headingId} className="text-[17px] font-semibold">
-            {label}
-          </h3>
-          {entries.length > 0 && <MacroInline n={totals} className="mt-0.5" />}
+      {/* MEAL SUMMARY */}
+      <div className="px-4 pb-4 pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3
+              id={headingId}
+              className="text-[18px] font-bold tracking-tight text-ink"
+            >
+              {label}
+            </h3>
+
+            {hasEntries && (
+              <p className="mt-0.5 text-[12px] text-muted">
+                {entries.length} {entries.length === 1 ? "item" : "items"}{" "}
+                logged
+              </p>
+            )}
+          </div>
+
+          {/* Calorie total */}
+          <div className="flex shrink-0 items-baseline gap-1">
+            <span className="tabular text-[22px] font-bold leading-none tracking-tight text-ink">
+              {formatCalories(totals.calories)}
+            </span>
+            <span className="text-[12px] text-muted">cal</span>
+          </div>
         </div>
-        <p className="tabular shrink-0 text-right">
-          <span className="text-[17px] font-semibold">{formatCalories(totals.calories)}</span>
-          <span className="ml-1 text-[12px] text-muted">cal</span>
-        </p>
+
+        {/* MACROS - CLEAN THREE COLUMN LAYOUT */}
+        {hasEntries && (
+          <div className="mt-4 grid grid-cols-3 border-t border-line pt-3">
+            {macros.map((macro, index) => (
+              <div
+                key={macro.label}
+                className={`
+                  min-w-0
+                  ${index === 0 ? "pr-3" : ""}
+                  ${index === 1 ? "border-l border-line px-3" : ""}
+                  ${index === 2 ? "border-l border-line pl-3" : ""}
+                `}
+              >
+                <p className="text-[12px] font-medium text-muted">
+                  {macro.label}
+                </p>
+
+                <p
+                  className={`tabular mt-1 text-[19px] font-bold leading-none ${macro.color}`}
+                >
+                  {Math.round(macro.value * 10) / 10}
+                  <span className="ml-0.5 text-[12px] font-medium text-muted">
+                    g
+                  </span>
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {entries.length > 0 ? (
+      {/* FOOD ENTRIES */}
+      {hasEntries ? (
         <ul className="divide-y divide-line border-t border-line">
-          {entries.map((e) => (
-            <EntryRow key={e.id} entry={e} />
+          {entries.map((entry) => (
+            <EntryRow key={entry.id} entry={entry} />
           ))}
         </ul>
       ) : (
-        <p className="px-4 pb-1 text-sm text-muted">No foods logged for {label.toLowerCase()} yet.</p>
+        <p className="border-t border-line px-4 py-3 text-[13px] text-muted">
+          No foods logged yet.
+        </p>
       )}
 
-      <div className="flex items-center gap-1 px-2 py-2">
+      {/* MEAL ACTIONS */}
+      <div className="flex items-center justify-between gap-1 border-t border-line px-2 py-2">
         <button
           type="button"
-          onClick={() => openSheet({ kind: "addFood", date, mealType })}
+          onClick={() =>
+            openSheet({
+              kind: "addFood",
+              date,
+              mealType,
+            })
+          }
           aria-label={`Add food to ${label}`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-2xl px-3 text-[14px] font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-500"
+          className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-500 sm:px-3 sm:text-[14px]"
         >
-          <Plus className="size-4" aria-hidden /> Add Food
+          <Plus className="size-4 shrink-0" aria-hidden />
+          Add Food
         </button>
+
         <button
           type="button"
-          onClick={() => openSheet({ kind: "addMeal", date, mealType })}
+          onClick={() =>
+            openSheet({
+              kind: "addMeal",
+              date,
+              mealType,
+            })
+          }
           aria-label={`Add saved meal to ${label}`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-2xl px-3 text-[14px] font-medium text-muted hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500"
+          className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-medium text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500 sm:px-3 sm:text-[14px]"
         >
-          <BookmarkPlus className="size-4" aria-hidden /> Saved Meal
+          <BookmarkPlus className="size-4 shrink-0" aria-hidden />
+          Saved Meal
         </button>
-        {entries.length > 0 && (
+
+        {hasEntries && (
           <button
             type="button"
-            onClick={() => openSheet({ kind: "copy", date, mealType })}
+            onClick={() =>
+              openSheet({
+                kind: "copy",
+                date,
+                mealType,
+              })
+            }
             aria-label={`Copy ${label} to another day`}
-            className="ml-auto inline-flex h-11 items-center gap-1.5 rounded-2xl px-3 text-[14px] font-medium text-muted hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500"
+            className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-medium text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500 sm:px-3 sm:text-[14px]"
           >
-            <Copy className="size-4" aria-hidden /> Copy
+            <Copy className="size-4 shrink-0" aria-hidden />
+            Copy
           </button>
         )}
       </div>

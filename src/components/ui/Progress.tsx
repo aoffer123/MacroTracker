@@ -4,25 +4,28 @@ interface RingProps {
   value: number; // 0..1
   size?: number;
   stroke?: number;
-  over?: boolean;
+  tone?: "brand" | "warn";
+  /** Override colors, for rings drawn on a colored background. */
+  trackColor?: string;
+  fillColor?: string;
   children?: React.ReactNode;
   label: string;
 }
 
-export function ProgressRing({ value, size = 168, stroke = 14, over, children, label }: RingProps) {
+export function ProgressRing({ value, size = 168, stroke = 14, tone = "brand", trackColor, fillColor, children, label }: RingProps) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const offset = c * (1 - Math.min(1, Math.max(0, value)));
   return (
     <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" role="img" aria-label={label}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-brand-50)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={trackColor ?? "var(--color-brand-50)"} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={over ? "var(--color-danger)" : "var(--color-brand-500)"}
+          stroke={fillColor ?? (tone === "warn" ? "var(--color-warn)" : "var(--color-brand-500)")}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}

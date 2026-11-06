@@ -8,10 +8,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ERROR_EVENT, wasReported } from "./errors";
 import type { ID, ISODate, MealType } from "@/lib/types";
+import type { FoodFormPrefill } from "@/components/foods/FoodForm";
 
 export type SheetState =
   | { kind: "addFood"; date: ISODate; mealType?: MealType; foodId?: ID }
-  | { kind: "foodForm"; foodId?: ID; prefillName?: string; then?: { date: ISODate; mealType?: MealType } }
+  | { kind: "foodForm"; foodId?: ID; prefillName?: string; prefill?: FoodFormPrefill; source?: "barcode"; then?: { date: ISODate; mealType?: MealType } }
+  | { kind: "scan"; then?: { date: ISODate; mealType?: MealType } }
   | { kind: "addMeal"; date: ISODate; mealType?: MealType; mealId?: ID }
   | { kind: "mealForm"; mealId?: ID }
   | { kind: "editEntry"; entryId: ID }

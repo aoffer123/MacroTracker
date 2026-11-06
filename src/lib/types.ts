@@ -6,6 +6,8 @@
  * in the data model needs to change.
  */
 
+import type { MacroPlan, QuizAnswers } from "./macroCalculator";
+
 export type ID = string;
 
 /** ISO calendar date in the user's local time, e.g. "2026-10-03". */
@@ -101,6 +103,15 @@ export interface DiaryDay {
   totals: Nutrition;
 }
 
+/** The most recent calculated quiz recommendation for one user. */
+export interface MacroQuizRecord {
+  userId: ID;
+  answers: QuizAnswers;
+  result: MacroPlan;
+  calculatedAt: string;
+  appliedAt: string | null;
+}
+
 /** Shape of everything the persistence layer holds. */
 export interface Database {
   version: number;
@@ -108,6 +119,8 @@ export interface Database {
   foods: Food[];
   meals: Meal[];
   entries: DiaryEntry[];
+  /** Added without changing the existing localStorage database key or version. */
+  macroQuizResults: MacroQuizRecord[];
 }
 
 export interface Session {

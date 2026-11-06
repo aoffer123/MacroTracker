@@ -8,26 +8,32 @@ import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Sheet } from "@/components/ui/Sheet";
 import { useAppData } from "@/state/AppDataProvider";
 import { useUI } from "@/state/UIProvider";
-import { FoodFormFields, useFoodForm } from "./FoodForm";
+import { writeFlag } from "@/lib/flags";
+import { FoodFormFields, useFoodForm, type FoodFormPrefill } from "./FoodForm";
 
 interface Props {
   foodId?: ID;
   prefillName?: string;
+  prefill?: FoodFormPrefill;
+  /** Shows a "check it against the package" note for scanned foods. */
+  source?: "barcode";
   /** When set, jump straight into logging the new food afterwards. */
   then?: { date: ISODate; mealType?: MealType };
 }
 
-export function FoodFormSheet({ foodId, prefillName, then }: Props) {
+export function FoodFormSheet({ foodId, prefillName, prefill, source, then }: Props) {
   const { foodsById, saveFood, deleteFood } = useAppData();
   const { closeSheet, openSheet, showToast } = useUI();
   const existing = foodId ? foodsById.get(foodId) : undefined;
-  const form = useFoodForm(existing, prefillName);
+  const { user } = useAppData();
+  const form = useFoodForm(existing, { ...prefill, ...(prefillName ? { name: prefillName } : {}) });
   const formId = useId();
 
   const save = async () => {
     const input = form.submit();
     if (!input) return;
     const food = await saveFood(input, existing?.id);
+    if (!existing && user) writeFlag(user.id, "create");
     if (then) {
       openSheet({ kind: "addFood", date: then.date, mealType: then.mealType, foodId: food.id });
       return;
@@ -65,6 +71,11 @@ export function FoodFormSheet({ foodId, prefillName, then }: Props) {
         </div>
       }
     >
+      {source === "barcode" && (
+        <p className="mb-4 rounded-2xl bg-carbs-soft px-4 py-3 text-[13.5px]">
+          <span className="font-semibold">Found it!</span> These numbers come from Open Food Facts, a free database anyone can add to. Give them a quick check against the package label before saving.
+        </p>
+      )}
       <FoodFormFields form={form} formId={formId} onSubmit={save} />
     </Sheet>
   );

@@ -10,8 +10,18 @@ import { NumberField, SelectField, TextField } from "@/components/ui/Field";
 
 const EMPTY: FoodFormValues = { name: "", servingAmount: "1", servingUnit: "serving", customUnit: "", protein: "", carbs: "", fat: "", calories: "" };
 
-function toValues(food?: Food, prefillName?: string): FoodFormValues {
-  if (!food) return { ...EMPTY, name: prefillName ?? "" };
+export type FoodFormPrefill = Partial<FoodFormValues>;
+
+function toValues(food?: Food, prefill?: FoodFormPrefill): FoodFormValues {
+  if (!food) {
+    const v = { ...EMPTY, ...prefill };
+    // Units we don't list become a custom unit.
+    if (v.servingUnit && v.servingUnit !== "custom" && !isPresetUnit(v.servingUnit)) {
+      v.customUnit = v.servingUnit;
+      v.servingUnit = "custom";
+    }
+    return v;
+  }
   const preset = isPresetUnit(food.servingUnit);
   return {
     name: food.name,
@@ -26,8 +36,8 @@ function toValues(food?: Food, prefillName?: string): FoodFormValues {
 }
 
 /** Form state + validation, kept apart from markup so it can be reused. */
-export function useFoodForm(initial?: Food, prefillName?: string) {
-  const [values, setValues] = useState<FoodFormValues>(() => toValues(initial, prefillName));
+export function useFoodForm(initial?: Food, prefill?: FoodFormPrefill) {
+  const [values, setValues] = useState<FoodFormValues>(() => toValues(initial, prefill));
   const [errors, setErrors] = useState<FieldErrors<FoodFormField>>({});
   const [submitted, setSubmitted] = useState(false);
 

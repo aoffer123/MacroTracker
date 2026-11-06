@@ -6,6 +6,7 @@ import { AddMealSheet } from "@/components/meals/AddMealSheet";
 import { MealFormSheet } from "@/components/meals/MealFormSheet";
 import { EditEntrySheet } from "@/components/diary/EditEntrySheet";
 import { CopySheet } from "@/components/diary/CopySheet";
+import { BarcodeSheet } from "@/components/foods/BarcodeSheet";
 import { useUI } from "@/state/UIProvider";
 
 /** Renders whichever sheet is open. Keyed so each open starts fresh. */
@@ -17,7 +18,9 @@ export function SheetHost() {
     case "addFood":
       return <AddFoodSheet key={key} date={sheet.date} initialMealType={sheet.mealType} initialFoodId={sheet.foodId} />;
     case "foodForm":
-      return <FoodFormSheet key={key} foodId={sheet.foodId} prefillName={sheet.prefillName} then={sheet.then} />;
+      return <FoodFormSheet key={key} foodId={sheet.foodId} prefillName={sheet.prefillName} prefill={sheet.prefill} source={sheet.source} then={sheet.then} />;
+    case "scan":
+      return <BarcodeSheet key={key} then={sheet.then} />;
     case "addMeal":
       return <AddMealSheet key={key} date={sheet.date} initialMealType={sheet.mealType} mealId={sheet.mealId} />;
     case "mealForm":

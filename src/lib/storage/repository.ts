@@ -8,7 +8,7 @@
  * user can never read or change someone else's rows even with a modified app.
  */
 
-import type { DiaryEntry, Food, ID, Meal, User } from "../types";
+import type { DiaryEntry, Food, ID, MacroQuizRecord, Meal, User } from "../types";
 
 export type NewUserInput = Pick<User, "username" | "displayName"> & Partial<Pick<User, "calorieGoal" | "proteinGoal" | "carbGoal" | "fatGoal">>;
 export type UserPatch = Partial<Omit<User, "id" | "createdAt" | "username">>;
@@ -16,6 +16,10 @@ export type UserPatch = Partial<Omit<User, "id" | "createdAt" | "username">>;
 /** Reading and writing a signed-in user's records. */
 export interface DataRepository {
   updateUser(userId: ID, patch: UserPatch): Promise<User>;
+
+  getMacroQuizResult(userId: ID): Promise<MacroQuizRecord | null>;
+  saveMacroQuizResult(userId: ID, record: MacroQuizRecord): Promise<MacroQuizRecord>;
+  markMacroQuizApplied(userId: ID, appliedAt: string): Promise<void>;
 
   listFoods(userId: ID): Promise<Food[]>;
   saveFoods(userId: ID, foods: Food[]): Promise<Food[]>;

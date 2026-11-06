@@ -1,54 +1,307 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --color-canvas: #f4f6f5;
+  /* Default theme: Vibrant Violet. Other themes override these below. */
+  --color-canvas: #faf9fc;
   --color-surface: #ffffff;
-  --color-ink: #17201c;
-  --color-muted: #66736c;
-  --color-faint: #9aa59f;
-  --color-line: #e4e9e6;
+  --color-ink: #271b3a;
+  --color-muted: #6c607f;
+  --color-faint: #a99cbb;
+  --color-line: #ebe8f0;
 
-  --color-brand-50: #ecfaf3;
-  --color-brand-100: #d2f3e2;
-  --color-brand-200: #a8e6c8;
-  --color-brand-500: #16a36a;
-  --color-brand-600: #0f8a59;
-  --color-brand-700: #0c6f48;
+  --color-brand-50: #f5effc;
+  --color-brand-100: #eadcf8;
+  --color-brand-200: #d3b9ed;
+  --color-brand-500: #8860c5;
+  --color-brand-600: #7047b5;
+  --color-brand-700: #58348f;
+  --color-brand-strong: #7047b5;
 
-  --color-protein: #3b82f6;
-  --color-protein-soft: #e6effe;
-  --color-carbs: #f2a516;
-  --color-carbs-soft: #fdf3dc;
-  --color-fat: #e2557a;
-  --color-fat-soft: #fce8ee;
+  /* Protein - Vibrant blue */
+  --color-protein: #3d9bde;
+  --color-protein-soft: #e0f1fd;
+  --color-protein-ink: #1d6599;
 
+  /* Carbs - Golden yellow */
+  --color-carbs: #f2b43d;
+  --color-carbs-soft: #fff1d4;
+  --color-carbs-ink: #805600;
+
+  /* Fat - Vibrant pink */
+  --color-fat: #ed699d;
+  --color-fat-soft: #fde4ee;
+  --color-fat-ink: #a52558;
+
+  /* Celebration colors */
+  --color-pop: #f9d649;
+  --color-pop-soft: #fff3c4;
+  --color-pop-ink: #755600;
+
+  /* Warnings and errors */
+  --color-warn: #e08a2b;
+  --color-warn-soft: #fcebd6;
   --color-danger: #d23f3f;
   --color-danger-soft: #fdecec;
 
-  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 4px 16px -4px rgb(16 24 20 / 0.06);
-  --shadow-float: 0 8px 28px -6px rgb(16 24 20 / 0.18);
+  /* Dark chips and toast notifications */
+  --color-inverse: #291b40;
+  --color-on-inverse: #ffffff;
+
+  /* Home calorie hero card */
+  --color-hero: #7047b5;
+  --color-hero-ink: #ffffff;
+  --color-hero-muted: #e9ddf7;
+  --color-hero-track: rgb(255 255 255 / 0.22);
+
+  /* Bottom navigation */
+  --color-nav: #ffffff;
+  --color-nav-line: #ebe8f0;
+  --color-nav-ink: #857d90;
+  --color-nav-active: #7047b5;
+
+  /* Floating add button */
+  --color-fab: #7047b5;
+  --color-fab-ink: #ffffff;
+
+  /* Shadows */
+  --shadow-card:
+    0 1px 2px rgb(41 27 64 / 0.05), 0 4px 16px -4px rgb(41 27 64 / 0.09);
+
+  --shadow-float: 0 8px 28px -6px rgb(41 27 64 / 0.25);
 
   --animate-sheet-up: sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 200ms ease-out;
   --animate-toast-in: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 
   @keyframes sheet-up {
-    from { transform: translateY(24px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   @keyframes toast-in {
-    from { transform: translateY(12px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
 }
 
+/* ---------- Themes (picked in Profile; set on <html data-theme>) ---------- */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="electric"] {
+  /* Bright Azure - Background & text */
+  --color-canvas: #f8fafd;
+  --color-surface: #ffffff;
+  --color-ink: #153350;
+  --color-muted: #5b7186;
+  --color-faint: #9ebbd2;
+  --color-line: #e5eaf0;
+
+  /* Brand colors */
+  --color-brand-50: #edf7ff;
+  --color-brand-100: #d9edff;
+  --color-brand-200: #acd8ff;
+  --color-brand-500: #338ddf;
+  --color-brand-600: #176bc3;
+  --color-brand-700: #10529b;
+  --color-brand-strong: #176bc3;
+
+  /* Protein - Fresh teal */
+  --color-protein: #15b6b0;
+  --color-protein-soft: #d5f5f1;
+  --color-protein-ink: #087a75;
+
+  /* Carbs - Golden yellow */
+  --color-carbs: #f4b63b;
+  --color-carbs-soft: #fff2d5;
+  --color-carbs-ink: #795400;
+
+  /* Fat - Vibrant orchid */
+  --color-fat: #ce7ada;
+  --color-fat-soft: #f5e3f8;
+  --color-fat-ink: #8b3b98;
+
+  /* Celebration colors */
+  --color-pop: #f5c64b;
+  --color-pop-soft: #fff2c9;
+  --color-pop-ink: #775400;
+
+  /* Warnings and errors */
+  --color-warn: #dc872b;
+  --color-warn-soft: #fcebd6;
+  --color-danger: #d23f3f;
+  --color-danger-soft: #fdecec;
+
+  /* Dark chips and toast notifications */
+  --color-inverse: #153350;
+  --color-on-inverse: #ffffff;
+
+  /* Home calorie hero card */
+  --color-hero: #176bc3;
+  --color-hero-ink: #ffffff;
+  --color-hero-muted: #d9edff;
+  --color-hero-track: rgb(255 255 255 / 0.22);
+
+  /* Bottom navigation */
+  --color-nav: #ffffff;
+  --color-nav-line: #e5eaf0;
+  --color-nav-ink: #758698;
+  --color-nav-active: #176bc3;
+
+  /* Floating add button */
+  --color-fab: #176bc3;
+  --color-fab-ink: #ffffff;
+
+  /* Shadows */
+  --shadow-card:
+    0 1px 2px rgb(20 40 65 / 0.05), 0 4px 16px -4px rgb(20 40 65 / 0.09);
+
+  --shadow-float: 0 8px 28px -6px rgb(20 40 65 / 0.25);
+}
+
+:root[data-theme="orange"] {
+  /* Fresh Tangerine - Background & text */
+  --color-canvas: #fffaf7;
+  --color-surface: #ffffff;
+  --color-ink: #38251d;
+  --color-muted: #886a58;
+  --color-faint: #b5a092;
+  --color-line: #f0e7e1;
+
+  /* Brand colors */
+  --color-brand-50: #fff4ed;
+  --color-brand-100: #ffe7d7;
+  --color-brand-200: #ffcbaa;
+  --color-brand-500: #ed8045;
+  --color-brand-600: #d95c24;
+  --color-brand-700: #ae4319;
+  --color-brand-strong: #d95c24;
+
+  /* Protein - Fresh teal */
+  --color-protein: #199c99;
+  --color-protein-soft: #ddf4f1;
+  --color-protein-ink: #126967;
+
+  /* Carbs - Warm golden yellow */
+  --color-carbs: #e5ac33;
+  --color-carbs-soft: #fff2d4;
+  --color-carbs-ink: #805800;
+
+  /* Fat - Raspberry pink */
+  --color-fat: #d65b83;
+  --color-fat-soft: #fce5ee;
+  --color-fat-ink: #962b51;
+
+  /* Celebration colors */
+  --color-pop: #e5b844;
+  --color-pop-soft: #fff1c9;
+  --color-pop-ink: #735200;
+
+  /* Warnings and errors */
+  --color-warn: #c97a26;
+  --color-warn-soft: #fcebd6;
+  --color-danger: #d23f3f;
+  --color-danger-soft: #fdecec;
+
+  /* Dark chips and toast notifications */
+  --color-inverse: #38251d;
+  --color-on-inverse: #ffffff;
+
+  /* Home calorie hero card */
+  --color-hero: #d95c24;
+  --color-hero-ink: #ffffff;
+  --color-hero-muted: #ffe5d4;
+  --color-hero-track: rgb(255 255 255 / 0.22);
+
+  /* Bottom navigation - light */
+  --color-nav: #ffffff;
+  --color-nav-line: #f0e7e1;
+  --color-nav-ink: #957f72;
+  --color-nav-active: #d95c24;
+
+  /* Floating add button */
+  --color-fab: #d95c24;
+  --color-fab-ink: #ffffff;
+
+  /* Shadows */
+  --shadow-card:
+    0 1px 2px rgb(90 40 10 / 0.05), 0 4px 16px -4px rgb(90 40 10 / 0.09);
+
+  --shadow-float: 0 8px 28px -6px rgb(90 40 10 / 0.25);
+}
+
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --color-canvas: #0d0c1a;
+  --color-surface: #18172c;
+  --color-ink: #eeecff;
+  --color-muted: #a29ec4;
+  --color-faint: #6f6b92;
+  --color-line: #29274a;
+  --color-brand-50: #24224a;
+  --color-brand-100: #2d2a5c;
+  --color-brand-200: #433d8c;
+  --color-brand-500: #9a8aff;
+  --color-brand-600: #6b55e8;
+  --color-brand-700: #c3b9ff;
+  --color-brand-strong: #7b67f2;
+  --color-protein: #6fa8ff;
+  --color-protein-soft: #1b2847;
+  --color-protein-ink: #a9cbff;
+  --color-carbs: #ffc24d;
+  --color-carbs-soft: #33291a;
+  --color-carbs-ink: #ffd98a;
+  --color-fat: #ff7aa8;
+  --color-fat-soft: #361c2e;
+  --color-fat-ink: #ffb3cf;
+  --color-pop: #7cf3ff;
+  --color-pop-soft: #12323d;
+  --color-pop-ink: #9ff6ff;
+  --color-warn: #ffb347;
+  --color-warn-soft: #33260f;
+  --color-danger: #ff6b7a;
+  --color-danger-soft: #3a1a23;
+  --color-inverse: #2a2850;
+  --color-hero: #1e1c3a;
+  --color-hero-ink: #ffffff;
+  --color-hero-muted: #a29ec4;
+  --color-hero-track: #2f2c58;
+  --color-nav: #121122;
+  --color-nav-line: #29274a;
+  --color-nav-ink: #6f6b92;
+  --color-nav-active: #7cf3ff;
+  --color-fab: #7cf3ff;
+  --color-fab-ink: #0d0c1a;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px -6px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 0 22px -2px rgb(124 243 255 / 0.45);
+}
+
 html {
+  background: var(--color-canvas);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -75,7 +328,9 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

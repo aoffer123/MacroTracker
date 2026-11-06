@@ -2,54 +2,78 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Home, Plus, UserRound, UtensilsCrossed } from "lucide-react";
+import {
+  HouseIcon,
+  BookOpenIcon,
+  ForkKnifeIcon,
+  UserIcon,
+  PlusIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import { todayISO } from "@/lib/date";
 import { useAppData } from "@/state/AppDataProvider";
 import { useUI } from "@/state/UIProvider";
 import { cn } from "@/components/ui/cn";
+import { PlatefulLogo } from "./PlatefulLogo";
 
 const TABS = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/diary", label: "Diary", icon: BookOpen },
-  { href: "/foods", label: "My Foods", icon: UtensilsCrossed },
-  { href: "/profile", label: "Profile", icon: UserRound },
+  { href: "/", label: "Home", icon: HouseIcon },
+  { href: "/diary", label: "Diary", icon: BookOpenIcon },
+  { href: "/foods", label: "My Foods", icon: ForkKnifeIcon },
+  { href: "/profile", label: "Profile", icon: UserIcon },
 ] as const;
 
 function useAddAction() {
   const pathname = usePathname();
   const { diaryDate } = useAppData();
   const { openSheet } = useUI();
-  return () => openSheet({ kind: "addFood", date: pathname === "/diary" ? diaryDate : todayISO() });
+  return () =>
+    openSheet({
+      kind: "addFood",
+      date: pathname === "/diary" ? diaryDate : todayISO(),
+    });
 }
 
 function isActive(pathname: string, href: string) {
+  if (href === "/profile" && pathname.startsWith("/learn")) {
+    return true;
+  }
+
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-/** Phone: bottom tab bar with an emphasized center Add button. */
+/** Phone: bottom tab bar plus a floating Add button above it. */
+
+/** Phone: bottom navigation with raised center Add button. */
 export function BottomNav() {
   const pathname = usePathname();
   const onAdd = useAddAction();
-  const left = TABS.slice(0, 2);
-  const right = TABS.slice(2);
 
   return (
-    <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur lg:hidden">
+    <nav
+      aria-label="Main"
+      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-nav-line backdrop-blur bg-nav lg:hidden"
+    >
       <ul className="mx-auto grid max-w-lg grid-cols-5 items-end px-2">
-        {left.map((t) => (
+        {/* Home and Diary */}
+        {TABS.slice(0, 2).map((t) => (
           <Tab key={t.href} {...t} active={isActive(pathname, t.href)} />
         ))}
+
+        {/* Center Add button */}
         <li className="flex justify-center">
           <button
             type="button"
             onClick={onAdd}
-            aria-label="Add food"
-            className="-mt-5 mb-2 flex size-[58px] items-center justify-center rounded-full bg-brand-600 text-white shadow-float ring-4 ring-canvas transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            aria-label="Log food"
+            className="-mt-5 mb-2 flex size-[59px] cursor-pointer items-center justify-center rounded-full l bg-fab text-fab-ink shadow-float ring-4 ring-canvas transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
-            <Plus className="size-7" strokeWidth={2.5} aria-hidden />
+            <PlusIcon size={28} weight="bold" aria-hidden="true" />
           </button>
         </li>
-        {right.map((t) => (
+
+        {/* My Foods and Profile */}
+        {TABS.slice(2).map((t) => (
           <Tab key={t.href} {...t} active={isActive(pathname, t.href)} />
         ))}
       </ul>
@@ -57,18 +81,34 @@ export function BottomNav() {
   );
 }
 
-function Tab({ href, label, icon: Icon, active }: { href: string; label: string; icon: typeof Home; active: boolean }) {
+function Tab({
+  href,
+  label,
+  icon: IconComponent,
+  active,
+}: {
+  href: string;
+  label: string;
+  icon: Icon;
+  active: boolean;
+}) {
   return (
     <li>
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-16 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand-500",
-          active ? "text-brand-700" : "text-faint hover:text-muted",
+          "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand-500",
+          active
+            ? "font-semibold text-nav-active"
+            : "text-nav-ink hover:text-nav-active",
         )}
       >
-        <Icon className="size-[22px]" strokeWidth={active ? 2.4 : 2} aria-hidden />
+        <IconComponent
+          size={23}
+          weight={active ? "bold" : "regular"}
+          aria-hidden="true"
+        />
         {label}
       </Link>
     </li>
@@ -86,9 +126,9 @@ export function SideNav() {
       <button
         type="button"
         onClick={onAdd}
-        className="mt-8 flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand-600 font-semibold text-white shadow-sm hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="mt-8 flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-600 font-semibold text-white shadow-sm hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
-        <Plus className="size-5" aria-hidden /> Add Food
+        <PlusIcon className="size-5" aria-hidden /> Add Food
       </button>
       <nav aria-label="Main" className="mt-6">
         <ul className="grid gap-1">
@@ -101,10 +141,16 @@ export function SideNav() {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-11 items-center gap-3 rounded-2xl px-3 text-[15px] font-medium focus-visible:outline-2 focus-visible:outline-brand-500",
-                    active ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-canvas hover:text-ink",
+                    active
+                      ? "bg-brand-50 text-brand-700"
+                      : "text-muted hover:bg-canvas hover:text-ink",
                   )}
                 >
-                  <Icon className="size-5" aria-hidden />
+                  <Icon
+                    size={20}
+                    weight={active ? "fill" : "regular"}
+                    aria-hidden="true"
+                  />
                   {label}
                 </Link>
               </li>
@@ -117,7 +163,9 @@ export function SideNav() {
           <Avatar name={user.displayName} />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{user.displayName}</p>
-            <p className="text-[12px] text-muted">{user.calorieGoal.toLocaleString()} cal goal</p>
+            <p className="text-[12px] text-muted">
+              {user.calorieGoal.toLocaleString()} cal goal
+            </p>
           </div>
         </div>
       )}
@@ -125,21 +173,18 @@ export function SideNav() {
   );
 }
 
-export function Logo({ className }: { className?: string }) {
-  return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <span className="flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white" aria-hidden>
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-          <circle cx="12" cy="12" r="8" />
-          <path d="M12 4a8 8 0 0 1 8 8h-8z" fill="currentColor" stroke="none" />
-        </svg>
-      </span>
-      <span className="text-[19px] font-bold tracking-tight">Plateful</span>
-    </div>
-  );
+export function Logo({ className = "" }: { className?: string }) {
+  return <PlatefulLogo className={className} size="sm" />;
 }
 
-const AVATAR_COLORS = ["#16a36a", "#3b82f6", "#e2557a", "#f2a516", "#8b5cf6", "#0ea5a4"];
+const AVATAR_COLORS = [
+  "#16a36a",
+  "#3b82f6",
+  "#e2557a",
+  "#f2a516",
+  "#8b5cf6",
+  "#0ea5a4",
+];
 
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   const initials = name
@@ -148,12 +193,20 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
-  const color = AVATAR_COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
+  const color =
+    AVATAR_COLORS[
+      [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length
+    ];
   return (
     <span
       aria-hidden
       className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
-      style={{ width: size, height: size, background: color, fontSize: size * 0.38 }}
+      style={{
+        width: size,
+        height: size,
+        background: color,
+        fontSize: size * 0.38,
+      }}
     >
       {initials || "?"}
     </span>

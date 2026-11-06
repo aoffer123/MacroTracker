@@ -7,7 +7,7 @@
  */
 
 import { createId, nowISO } from "../id";
-import type { Database, DiaryEntry, Food, ID, Meal, User } from "../types";
+import type { Database, DiaryEntry, Food, ID, MacroQuizRecord, Meal, User } from "../types";
 import { OwnershipError, type DataRepository, type LocalAuth, type UserPatch } from "./repository";
 import { buildSeedDatabase, DB_VERSION, DEFAULT_GOALS } from "./seed";
 
@@ -47,7 +47,11 @@ export class LocalStorageBackend implements DataRepository, LocalAuth {
       try {
         const parsed = JSON.parse(raw) as Database;
         if (parsed.version === DB_VERSION) {
+          // Add the new collection in place; never reseed or wipe existing records.
+          const needsMigration = !Array.isArray(parsed.macroQuizResults);
+          if (needsMigration) parsed.macroQuizResults = [];
           this.cache = parsed;
+          if (needsMigration) this.persist();
           return parsed;
         }
       } catch {
@@ -130,6 +134,7 @@ export class LocalStorageBackend implements DataRepository, LocalAuth {
     db.foods = db.foods.filter((r) => r.userId !== userId);
     db.meals = db.meals.filter((r) => r.userId !== userId);
     db.entries = db.entries.filter((r) => r.userId !== userId);
+    db.macroQuizResults = db.macroQuizResults.filter((r) => r.userId !== userId);
     this.persist();
     await this.signOut();
   }
@@ -141,6 +146,33 @@ export class LocalStorageBackend implements DataRepository, LocalAuth {
     db.users[i] = { ...db.users[i], ...patch };
     this.persist();
     return db.users[i];
+  }
+
+  // ---------- Latest macro quiz result ----------
+  async getMacroQuizResult(userId: ID): Promise<MacroQuizRecord | null> {
+    if (!this.db().users.some((u) => u.id === userId)) throw new OwnershipError();
+    return this.db().macroQuizResults.find((r) => r.userId === userId) ?? null;
+  }
+
+  async saveMacroQuizResult(userId: ID, record: MacroQuizRecord): Promise<MacroQuizRecord> {
+    if (record.userId !== userId || !this.db().users.some((u) => u.id === userId)) {
+      throw new OwnershipError();
+    }
+    const db = this.db();
+    db.macroQuizResults = [
+      ...db.macroQuizResults.filter((r) => r.userId !== userId),
+      record,
+    ];
+    this.persist();
+    return record;
+  }
+
+  async markMacroQuizApplied(userId: ID, appliedAt: string): Promise<void> {
+    const db = this.db();
+    const record = db.macroQuizResults.find((r) => r.userId === userId);
+    if (!record) throw new OwnershipError();
+    record.appliedAt = appliedAt;
+    this.persist();
   }
 
   // ---------- Foods ----------

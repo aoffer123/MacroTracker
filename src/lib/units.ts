@@ -18,13 +18,14 @@ export const UNIT_OPTIONS: UnitOption[] = [
   { value: "cup", label: "cups", short: "cup" },
   { value: "tbsp", label: "tablespoons", short: "tbsp" },
   { value: "tsp", label: "teaspoons", short: "tsp" },
+  { value: "fl oz", label: "fluid ounces", short: "fl oz" },
   { value: "serving", label: "servings", short: "serving" },
   { value: "piece", label: "pieces", short: "piece" },
   { value: "slice", label: "slices", short: "slice" },
 ];
 
 const MASS_IN_GRAMS: Record<string, number> = { g: 1, oz: 28.3495 };
-const VOLUME_IN_ML: Record<string, number> = { ml: 1, cup: 236.588, tbsp: 14.7868, tsp: 4.92892 };
+const VOLUME_IN_ML: Record<string, number> = { ml: 1, cup: 236.588, tbsp: 14.7868, tsp: 4.92892, "fl oz": 29.5735 };
 
 export function isPresetUnit(unit: string): boolean {
   return UNIT_OPTIONS.some((u) => u.value === unit);
@@ -54,8 +55,13 @@ export function formatQuantity(amount: number, unit: string): string {
   const n = formatAmount(amount);
   const short = UNIT_OPTIONS.find((u) => u.value === unit)?.short ?? unit;
   const countable = !(unit in MASS_IN_GRAMS) && !(unit in VOLUME_IN_ML);
-  const plural = countable && amount !== 1 && !short.endsWith("s") ? `${short}s` : short;
+  const plural = countable && amount !== 1 && !short.endsWith("s") ? pluralize(short) : short;
   return `${n} ${plural}`;
+}
+
+function pluralize(word: string): string {
+  if (/(x|ch|sh)$/.test(word)) return `${word}es`;
+  return `${word}s`;
 }
 
 export function formatAmount(amount: number): string {

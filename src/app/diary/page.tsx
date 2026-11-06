@@ -3,6 +3,8 @@
 import { Copy } from "lucide-react";
 import { calculateDailyTotals } from "@/lib/nutrition";
 import { NutritionSummary } from "@/components/dashboard/NutritionSummary";
+import { WinsCard } from "@/components/dashboard/WinsCard";
+import { todayISO } from "@/lib/date";
 import { DateNavigator } from "@/components/diary/DateNavigator";
 import { DiaryMeals } from "@/components/diary/DiaryMeals";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -32,6 +34,7 @@ export default function DiaryPage() {
       <div className="grid gap-3">
         <DateNavigator date={diaryDate} onChange={setDiaryDate} />
         <NutritionSummary goals={user} consumed={totals} compact />
+        <WinsCard entries={entries} goals={user} title={diaryDate === todayISO() ? "Today’s wins" : "Wins this day"} isToday={diaryDate >= todayISO()} />
         <DiaryMeals date={diaryDate} entries={entries} />
       </div>
     </>
