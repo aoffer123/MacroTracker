@@ -2,11 +2,13 @@
 
 import { BookmarkPlus, Copy, Plus } from "lucide-react";
 import { MEAL_LABELS } from "@/lib/meals";
+import { groupDiaryDisplayEntries } from "@/lib/diary";
 import { calculateMealTotals, formatCalories } from "@/lib/nutrition";
 import type { DiaryEntry, ISODate, MealType } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { useUI } from "@/state/UIProvider";
 import { EntryRow } from "./EntryRow";
+import { LoggedMealRow } from "./LoggedMealRow";
 
 interface Props {
   mealType: MealType;
@@ -18,6 +20,7 @@ export function MealSection({ mealType, date, entries }: Props) {
   const { openSheet } = useUI();
 
   const totals = calculateMealTotals(entries);
+  const displayItems = groupDiaryDisplayEntries(entries);
   const label = MEAL_LABELS[mealType];
   const headingId = `meal-${mealType}-${date}`;
   const hasEntries = entries.length > 0;
@@ -55,7 +58,7 @@ export function MealSection({ mealType, date, entries }: Props) {
 
             {hasEntries && (
               <p className="mt-0.5 text-[12px] text-muted">
-                {entries.length} {entries.length === 1 ? "item" : "items"}{" "}
+                {displayItems.length} {displayItems.length === 1 ? "item" : "items"}{" "}
                 logged
               </p>
             )}
@@ -104,9 +107,9 @@ export function MealSection({ mealType, date, entries }: Props) {
       {/* FOOD ENTRIES */}
       {hasEntries ? (
         <ul className="divide-y divide-line border-t border-line">
-          {entries.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} />
-          ))}
+          {displayItems.map((item) => item.kind === "food"
+            ? <EntryRow key={item.entry.id} entry={item.entry} />
+            : <LoggedMealRow key={item.group.id} group={item.group} entries={item.entries} />)}
         </ul>
       ) : (
         <p className="border-t border-line px-4 py-3 text-[13px] text-muted">

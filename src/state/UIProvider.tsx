@@ -17,6 +17,7 @@ export type SheetState =
   | { kind: "addMeal"; date: ISODate; mealType?: MealType; mealId?: ID }
   | { kind: "mealForm"; mealId?: ID }
   | { kind: "editEntry"; entryId: ID }
+  | { kind: "editLoggedMeal"; groupId: ID }
   | { kind: "copy"; date: ISODate; mealType?: MealType };
 
 export interface Toast {

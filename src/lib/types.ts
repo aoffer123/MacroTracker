@@ -62,7 +62,16 @@ export interface Food extends FoodServing, Nutrition {
  * A frozen copy of a food's definition. Diary entries and meal items keep one
  * so editing or deleting a saved food never rewrites history.
  */
-export type FoodSnapshot = Pick<Food, "name" | "servingAmount" | "servingUnit" | "calories" | "protein" | "carbs" | "fat">;
+export type FoodSnapshot = Pick<
+  Food,
+  | "name"
+  | "servingAmount"
+  | "servingUnit"
+  | "calories"
+  | "protein"
+  | "carbs"
+  | "fat"
+>;
 
 export interface MealItem {
   id: ID;
@@ -77,8 +86,18 @@ export interface Meal {
   userId: ID;
   name: string;
   items: MealItem[];
+  /** Total portions the full set of ingredients makes; older saved meals default to 1. */
+  servings?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Saved-meal identity captured at logging time, independent of future edits to the recipe. */
+export interface LoggedMealGroup {
+  id: ID;
+  name: string;
+  servings: number;
+  sourceMealId: ID | null;
 }
 
 export interface DiaryEntry {
@@ -92,6 +111,8 @@ export interface DiaryEntry {
   unit: string;
   /** Scaled nutrition for this quantity (stored so history is cheap to read). */
   nutrition: Nutrition;
+  /** Present only for ingredients logged together from a saved meal. */
+  mealGroup?: LoggedMealGroup;
   createdAt: string;
 }
 

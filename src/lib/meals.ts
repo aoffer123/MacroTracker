@@ -1,4 +1,4 @@
-import type { MealType } from "./types";
+import type { Meal, MealType } from "./types";
 
 export const MEAL_LABELS: Record<MealType, string> = {
   breakfast: "Breakfast",
@@ -14,4 +14,12 @@ export function suggestMealType(date = new Date()): MealType {
   if (h < 15) return "lunch";
   if (h < 21) return "dinner";
   return "snacks";
+}
+
+/** Saved meals created before serving support count as one serving. */
+export function mealServings(meal: Pick<Meal, "servings">): number {
+  const count = meal.servings;
+  return typeof count === "number" && Number.isInteger(count) && count >= 1 && count <= 1000
+    ? count
+    : 1;
 }

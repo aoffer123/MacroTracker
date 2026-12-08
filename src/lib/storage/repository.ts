@@ -32,6 +32,7 @@ export interface DataRepository {
   listEntries(userId: ID): Promise<DiaryEntry[]>;
   saveEntries(userId: ID, entries: DiaryEntry[]): Promise<DiaryEntry[]>;
   deleteEntry(userId: ID, entryId: ID): Promise<void>;
+  deleteEntries(userId: ID, entryIds: ID[]): Promise<void>;
 }
 
 /** Shared by both sign-in styles. */

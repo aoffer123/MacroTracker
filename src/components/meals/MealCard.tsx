@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { formatCalories } from "@/lib/nutrition";
+import { mealServings } from "@/lib/meals";
 import type { Meal } from "@/lib/types";
 import { formatQuantity } from "@/lib/units";
 import { MacroInline } from "@/components/ui/MacroInline";
@@ -11,7 +12,8 @@ import { useResolvedMeal } from "./useResolvedMeal";
 /** Saved meal summary: name, contents preview, totals, and an action slot. */
 export function MealCard({ meal, onOpen, action, showItems }: { meal: Meal; onOpen?: () => void; action?: ReactNode; showItems?: boolean }) {
   const { foodsById } = useAppData();
-  const { items, totals } = useResolvedMeal(meal, foodsById);
+  const { items, portionTotals } = useResolvedMeal(meal, foodsById);
+  const servings = mealServings(meal);
   const summary = items.map((i) => i.food.name).join(", ");
 
   const body = (
@@ -19,10 +21,11 @@ export function MealCard({ meal, onOpen, action, showItems }: { meal: Meal; onOp
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold">{meal.name}</p>
         {!showItems && <p className="mt-0.5 truncate text-[12.5px] text-muted">{summary || "No foods yet"}</p>}
-        <MacroInline n={totals} className="mt-1" />
+        {servings > 1 && <p className="mt-0.5 text-[11.5px] text-muted">Makes {servings} servings · nutrition per serving</p>}
+        <MacroInline n={portionTotals} className="mt-1" />
       </div>
       <span className="tabular shrink-0 text-right">
-        <span className="block text-[15px] font-semibold">{formatCalories(totals.calories)}</span>
+        <span className="block text-[15px] font-semibold">{formatCalories(portionTotals.calories)}</span>
         <span className="block text-[11px] text-muted">cal</span>
       </span>
     </>

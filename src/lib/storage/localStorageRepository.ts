@@ -205,6 +205,13 @@ export class LocalStorageBackend implements DataRepository, LocalAuth {
     return this.upsertMany(this.db().entries, userId, entries);
   }
   async deleteEntry(userId: ID, entryId: ID): Promise<void> {
-    this.remove("entries", userId, entryId);
+    await this.deleteEntries(userId, [entryId]);
+  }
+  async deleteEntries(userId: ID, entryIds: ID[]): Promise<void> {
+    const ids = new Set(entryIds);
+    const db = this.db();
+    if (db.entries.some((entry) => ids.has(entry.id) && entry.userId !== userId)) throw new OwnershipError();
+    db.entries = db.entries.filter((entry) => !(entry.userId === userId && ids.has(entry.id)));
+    this.persist();
   }
 }

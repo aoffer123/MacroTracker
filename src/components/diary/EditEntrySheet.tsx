@@ -6,7 +6,6 @@ import { MEAL_LABELS } from "@/lib/meals";
 import { relativeDayLabel } from "@/lib/date";
 import { scaleNutritionByQuantity } from "@/lib/nutrition";
 import type { ID, MealType } from "@/lib/types";
-import { formatAmount } from "@/lib/units";
 import { parseNumber, validateQuantity } from "@/lib/validation";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
@@ -16,26 +15,39 @@ import { NutritionPreview } from "@/components/foods/NutritionPreview";
 import { QuantityEditor } from "@/components/foods/QuantityEditor";
 import { useAppData } from "@/state/AppDataProvider";
 import { useUI } from "@/state/UIProvider";
+import { EditLoggedMealSheet } from "./EditLoggedMealSheet";
 
-/** Change quantity/unit, move to another meal, or delete a logged item. */
+/**
+ * Round away binary floating-point noise in the editable display without
+ * changing the saved quantity unless the user actually edits the field.
+ */
+const displayQuantity = (value: number) => String(Number(value.toPrecision(12)));
+
+/** Change quantity/unit, move to another meal, or delete a standalone logged food. */
 export function EditEntrySheet({ entryId }: { entryId: ID }) {
   const { entries, editEntry, removeEntry, restoreEntries } = useAppData();
   const { closeSheet, showToast } = useUI();
   const entry = entries.find((e) => e.id === entryId);
 
-  const [quantity, setQuantity] = useState(entry ? formatAmount(entry.quantity) : "");
+  const [quantity, setQuantity] = useState(entry ? displayQuantity(entry.quantity) : "");
   const [unit, setUnit] = useState(entry?.unit ?? "");
   const [mealType, setMealType] = useState<MealType>(entry?.mealType ?? "breakfast");
   const [error, setError] = useState<string>();
 
   if (!entry) return null;
+  // Grouped ingredients are always edited together, even if an old UI opens this sheet.
+  if (entry.mealGroup) return <EditLoggedMealSheet groupId={entry.mealGroup.id} />;
 
   const save = async () => {
     const err = validateQuantity(quantity);
     setError(err);
     if (err) return;
     const moved = mealType !== entry.mealType;
-    await editEntry(entry.id, { quantity: parseNumber(quantity)!, unit, mealType });
+    await editEntry(entry.id, {
+      quantity: quantity === displayQuantity(entry.quantity) ? entry.quantity : parseNumber(quantity)!,
+      unit,
+      mealType,
+    });
     closeSheet();
     showToast(moved ? `Moved to ${MEAL_LABELS[mealType]}` : "Entry updated");
   };

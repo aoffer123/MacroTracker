@@ -4,8 +4,9 @@
  */
 
 import { createId, nowISO } from "./id";
+import { mealServings } from "./meals";
 import { scaleNutritionByQuantity } from "./nutrition";
-import type { DiaryEntry, Food, FoodSnapshot, ID, ISODate, Meal, MealItem, MealType } from "./types";
+import type { DiaryEntry, Food, FoodSnapshot, ID, ISODate, Meal, MealItem, MealType, LoggedMealGroup } from "./types";
 
 export function snapshotFood(food: Food | FoodSnapshot): FoodSnapshot {
   const { name, servingAmount, servingUnit, calories, protein, carbs, fat } = food;
@@ -49,21 +50,85 @@ export function resolveMealItem(item: MealItem, foodsById: Map<ID, Food>): MealI
   return live ? { ...item, food: snapshotFood(live) } : item;
 }
 
-/** One diary entry per meal item, so each can be edited on its own later. */
-export function expandMealToEntries(meal: Meal, foodsById: Map<ID, Food>, target: { userId: ID; date: ISODate; mealType: MealType }): DiaryEntry[] {
-  const base = Date.now();
-  return meal.items.map((raw, i) => {
+/** Portion ingredients equally across the meal's yield, then multiply by servings eaten. */
+export function portionMealItems(meal: Meal, foodsById: Map<ID, Food>, servingsToLog = 1): MealItem[] {
+  if (!Number.isFinite(servingsToLog) || servingsToLog <= 0 || servingsToLog > 1000) {
+    throw new Error("Choose a valid number of servings.");
+  }
+  const factor = servingsToLog / mealServings(meal);
+  return meal.items.map((raw) => {
     const item = resolveMealItem(raw, foodsById);
-    return buildEntry(
+    return { ...item, quantity: item.quantity * factor };
+  });
+}
+
+/** One diary entry per ingredient, so each can be edited on its own later. */
+export function expandMealToEntries(
+  meal: Meal,
+  foodsById: Map<ID, Food>,
+  target: { userId: ID; date: ISODate; mealType: MealType },
+  servingsToLog = 1,
+): DiaryEntry[] {
+  const base = Date.now();
+  const mealGroup: LoggedMealGroup = { id: createId("meal-log"), name: meal.name, servings: servingsToLog, sourceMealId: meal.id };
+  return portionMealItems(meal, foodsById, servingsToLog).map((item, i) => ({
+    ...buildEntry(
       { ...target, foodId: item.foodId, food: item.food, quantity: item.quantity, unit: item.unit },
       new Date(base + i).toISOString(),
-    );
-  });
+    ),
+    mealGroup,
+  }));
 }
 
 export function copyEntries(entries: DiaryEntry[], toDate: ISODate): DiaryEntry[] {
   const base = Date.now();
-  return entries.map((e, i) => ({ ...e, id: createId("entry"), date: toDate, createdAt: new Date(base + i).toISOString() }));
+  const newGroupIds = new Map<string, string>();
+  return entries.map((e, i) => {
+    let mealGroup = e.mealGroup;
+    if (mealGroup) {
+      if (!newGroupIds.has(mealGroup.id)) newGroupIds.set(mealGroup.id, createId("meal-log"));
+      mealGroup = { ...mealGroup, id: newGroupIds.get(mealGroup.id)! };
+    }
+    return { ...e, id: createId("entry"), date: toDate, mealGroup, createdAt: new Date(base + i).toISOString() };
+  });
+}
+
+/** Scale every ingredient of a logged meal together. Keeps each food snapshot intact. */
+export function resizeLoggedMeal(entries: DiaryEntry[], servings: number, mealType?: MealType): DiaryEntry[] {
+  if (!entries.length) throw new Error("This logged meal has no ingredients.");
+  if (!Number.isFinite(servings) || servings <= 0 || servings > 1000) throw new Error("Enter a valid serving amount.");
+  const current = entries[0].mealGroup;
+  if (!current || !(current.servings > 0)) throw new Error("This is not a grouped meal.");
+  if (entries.some((entry) => entry.mealGroup?.id !== current.id)) throw new Error("Cannot resize unrelated entries.");
+  const ratio = servings / current.servings;
+  return entries.map((entry) => ({
+    ...updateEntry(entry, { quantity: entry.quantity * ratio, mealType: mealType ?? entry.mealType }),
+    mealGroup: { ...entry.mealGroup!, servings },
+  }));
+}
+
+/** Preserve the original diary order while rendering each saved meal as one row. */
+export type DiaryDisplayItem =
+  | { kind: "food"; entry: DiaryEntry }
+  | { kind: "meal"; group: LoggedMealGroup; entries: DiaryEntry[] };
+
+export function groupDiaryDisplayEntries(entries: DiaryEntry[]): DiaryDisplayItem[] {
+  const output: DiaryDisplayItem[] = [];
+  const groups = new Map<string, Extract<DiaryDisplayItem, { kind: "meal" }>>();
+  for (const entry of entries) {
+    if (!entry.mealGroup) {
+      output.push({ kind: "food", entry });
+    } else {
+      let group = groups.get(entry.mealGroup.id);
+      if (!group) {
+        group = { kind: "meal", group: entry.mealGroup, entries: [] };
+        groups.set(entry.mealGroup.id, group);
+        output.push(group);
+      }
+      group.entries.push(entry);
+    }
+  }
+  return output;
 }
 
 /** Most recently logged distinct foods that still exist in My Foods. */

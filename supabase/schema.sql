@@ -40,9 +40,12 @@ create table if not exists public.meals (
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name        text not null check (length(trim(name)) > 0),
   items       jsonb not null default '[]'::jsonb,
+  servings    integer not null default 1 check (servings between 1 and 1000),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+-- For databases created before the servings feature, run the separate
+-- supabase/meal_servings.sql migration before deploying updated app code.
 create index if not exists meals_user_idx on public.meals (user_id);
 
 -- ---------- Diary entries ----------
@@ -56,9 +59,15 @@ create table if not exists public.entries (
   quantity    double precision not null check (quantity > 0),
   unit        text not null,
   nutrition   jsonb not null,
+  meal_group_id text,
+  meal_name text,
+  meal_servings double precision check (meal_servings > 0),
+  source_meal_id text,
   created_at  timestamptz not null default now()
 );
 create index if not exists entries_user_date_idx on public.entries (user_id, date);
+create index if not exists entries_meal_group_idx on public.entries (user_id, meal_group_id) where meal_group_id is not null;
+-- Existing cloud databases must run supabase/diary_meal_groups.sql first.
 
 -- ---------- Security: everyone only sees their own rows ----------
 alter table public.profiles enable row level security;

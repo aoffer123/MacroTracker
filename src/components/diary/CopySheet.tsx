@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { addDays, relativeDayLabel, todayISO } from "@/lib/date";
 import { MEAL_LABELS } from "@/lib/meals";
+import { groupDiaryDisplayEntries } from "@/lib/diary";
 import type { ISODate, MealType } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
@@ -16,6 +17,7 @@ export function CopySheet({ date, mealType }: { date: ISODate; mealType?: MealTy
   const { entriesForDate, copyToDate, setDiaryDate } = useAppData();
   const { closeSheet, showToast } = useUI();
   const source = entriesForDate(date).filter((e) => !mealType || e.mealType === mealType);
+  const itemCount = groupDiaryDisplayEntries(source).length;
 
   const today = todayISO();
   const suggestions = Array.from(new Set([addDays(date, 1), today, addDays(today, 1)])).filter((d) => d !== date);
@@ -27,16 +29,16 @@ export function CopySheet({ date, mealType }: { date: ISODate; mealType?: MealTy
   const copy = async () => {
     if (!target) return setError("Pick a date.");
     if (target === date) return setError("Choose a different day than the one you’re copying.");
-    const n = await copyToDate(source, target);
+    await copyToDate(source, target);
     closeSheet();
-    showToast(`Copied ${n} item${n === 1 ? "" : "s"} to ${relativeDayLabel(target)}`, { label: "View", onClick: () => setDiaryDate(target) });
+    showToast(`Copied ${itemCount} item${itemCount === 1 ? "" : "s"} to ${relativeDayLabel(target)}`, { label: "View", onClick: () => setDiaryDate(target) });
   };
 
   return (
     <Sheet
       open
       title={mealType ? `Copy ${MEAL_LABELS[mealType]}` : "Copy Day"}
-      subtitle={`${source.length} item${source.length === 1 ? "" : "s"} from ${relativeDayLabel(date)}`}
+      subtitle={`${itemCount} item${itemCount === 1 ? "" : "s"} from ${relativeDayLabel(date)}`}
       onClose={closeSheet}
       footer={
         <Button size="lg" block onClick={copy} disabled={!source.length}>

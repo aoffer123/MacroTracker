@@ -113,6 +113,8 @@ export function parseBackup(text: string): Backup {
     .map((m) => ({
       id: m.id as string,
       name: m.name as string,
+      servings: isNum(m.servings) && Number.isInteger(m.servings) && m.servings >= 1 && m.servings <= 1000
+        ? m.servings : 1,
       items: (m.items as unknown[])
         .filter((i): i is Record<string, unknown> => isObj(i) && validSnapshot(i.food) && isNum(i.quantity) && i.quantity > 0 && isStr(i.unit))
         .map((i) => ({
@@ -151,6 +153,11 @@ export function parseBackup(text: string): Backup {
         unit: e.unit as string,
         // Recalculated so the totals always match the food and amount.
         nutrition: scaleNutritionByQuantity(food, e.quantity as number, e.unit as string),
+        mealGroup: isObj(e.mealGroup) && isStr(e.mealGroup.id) && isStr(e.mealGroup.name) &&
+          isNum(e.mealGroup.servings) && e.mealGroup.servings > 0 && e.mealGroup.servings <= 1000
+          ? { id: e.mealGroup.id, name: e.mealGroup.name, servings: e.mealGroup.servings,
+              sourceMealId: isStr(e.mealGroup.sourceMealId) ? e.mealGroup.sourceMealId : null }
+          : undefined,
         createdAt: isStr(e.createdAt) ? e.createdAt : now,
       };
     });
@@ -206,6 +213,14 @@ export function prepareImport(backup: Backup, userId: ID, options: { freshIds?: 
     userId,
     items: m.items.map((i): MealItem => ({ ...i, foodId: remapRef(i.foodId) })),
   }));
-  const entries = backup.entries.map((e) => ({ ...e, id: remap(e.id, "entry"), userId, foodId: remapRef(e.foodId) }));
+  const entries = backup.entries.map((e) => ({
+    ...e,
+    id: remap(e.id, "entry"),
+    userId,
+    foodId: remapRef(e.foodId),
+    mealGroup: e.mealGroup
+      ? { ...e.mealGroup, id: remap(e.mealGroup.id, "meal-log"), sourceMealId: remapRef(e.mealGroup.sourceMealId) }
+      : undefined,
+  }));
   return { foods, meals, entries };
 }

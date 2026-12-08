@@ -5,6 +5,7 @@ import { FoodFormSheet } from "@/components/foods/FoodFormSheet";
 import { AddMealSheet } from "@/components/meals/AddMealSheet";
 import { MealFormSheet } from "@/components/meals/MealFormSheet";
 import { EditEntrySheet } from "@/components/diary/EditEntrySheet";
+import { EditLoggedMealSheet } from "@/components/diary/EditLoggedMealSheet";
 import { CopySheet } from "@/components/diary/CopySheet";
 import { BarcodeSheet } from "@/components/foods/BarcodeSheet";
 import { useUI } from "@/state/UIProvider";
@@ -27,6 +28,8 @@ export function SheetHost() {
       return <MealFormSheet key={key} mealId={sheet.mealId} />;
     case "editEntry":
       return <EditEntrySheet key={key} entryId={sheet.entryId} />;
+    case "editLoggedMeal":
+      return <EditLoggedMealSheet key={key} groupId={sheet.groupId} />;
     case "copy":
       return <CopySheet key={key} date={sheet.date} mealType={sheet.mealType} />;
   }

@@ -32,6 +32,16 @@ describe("backups", () => {
     expect(parsed.profile.calorieGoal).toBe(1850);
   });
 
+  it("retains recipe yield in exports and treats older backups as one serving", () => {
+    const multi = { ...meal, servings: 6 };
+    const text = JSON.stringify(buildBackup(user, [food], [multi], []));
+    expect(parseBackup(text).meals[0].servings).toBe(6);
+    expect(prepareImport(parseBackup(text), "u2").meals[0].servings).toBe(6);
+    const old = JSON.parse(text);
+    delete old.meals[0].servings;
+    expect(parseBackup(JSON.stringify(old)).meals[0].servings).toBe(1);
+  });
+
   it("keeps ids by default and stamps the new owner", () => {
     const r = prepareImport(parseBackup(JSON.stringify(buildBackup(user, [food], [meal], [entry]))), "u2");
     expect(r.foods[0]).toMatchObject({ id: "food_1", userId: "u2" });

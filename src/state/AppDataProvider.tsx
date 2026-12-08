@@ -12,7 +12,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { prepareImport, type Backup } from "@/lib/backup";
 import { todayISO } from "@/lib/date";
-import { buildEntry, copyEntries, expandMealToEntries, recentFoodIds, snapshotFood, updateEntry as applyEntryPatch } from "@/lib/diary";
+import { buildEntry, copyEntries, expandMealToEntries, recentFoodIds, resizeLoggedMeal, snapshotFood, updateEntry as applyEntryPatch } from "@/lib/diary";
 import { createId, nowISO } from "@/lib/id";
 import { calculateCaloriesFromMacros } from "@/lib/nutrition";
 import type { MacroPlan, QuizAnswers } from "@/lib/macroCalculator";
@@ -35,6 +35,7 @@ export interface FoodInput {
 
 export interface MealInput {
   name: string;
+  servings: number;
   items: Array<Pick<MealItem, "foodId" | "food" | "quantity" | "unit">>;
 }
 
@@ -91,9 +92,12 @@ interface AppData {
   deleteMeal: (mealId: ID) => Promise<void>;
 
   logFood: (args: { food: Food; quantity: number; unit: string; date: ISODate; mealType: MealType }) => Promise<DiaryEntry>;
-  logMeal: (args: { meal: Meal; date: ISODate; mealType: MealType }) => Promise<DiaryEntry[]>;
+  logMeal: (args: { meal: Meal; date: ISODate; mealType: MealType; servingsToLog?: number }) => Promise<DiaryEntry[]>;
   editEntry: (entryId: ID, patch: Partial<Pick<DiaryEntry, "quantity" | "unit" | "mealType">>) => Promise<void>;
   removeEntry: (entryId: ID) => Promise<void>;
+  removeEntries: (entryIds: ID[]) => Promise<void>;
+  updateLoggedMeal: (groupId: ID, servings: number, mealType: MealType) => Promise<void>;
+  removeLoggedMeal: (groupId: ID) => Promise<DiaryEntry[]>;
   restoreEntries: (entries: DiaryEntry[]) => Promise<void>;
   copyToDate: (entries: DiaryEntry[], toDate: ISODate) => Promise<number>;
 
@@ -386,11 +390,15 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       withReport(async () => {
         const u = requireUser();
         const existing = existingId ? meals.find((m) => m.id === existingId) : undefined;
+        if (!Number.isInteger(input.servings) || input.servings < 1 || input.servings > 1000) {
+          throw new Error("Enter a serving count from 1 to 1000.");
+        }
         const now = nowISO();
         const meal: Meal = {
           id: existing?.id ?? createId("meal"),
           userId: u.id,
           name: input.name.trim(),
+          servings: input.servings,
           items: input.items.map((i) => ({ ...i, id: createId("item") })),
           createdAt: existing?.createdAt ?? now,
           updatedAt: now,
@@ -406,7 +414,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     async (mealId: ID) => {
       const original = meals.find((m) => m.id === mealId);
       if (!original) return undefined;
-      return saveMeal({ name: `${original.name} (copy)`, items: original.items });
+      return saveMeal({ name: `${original.name} (copy)`, items: original.items, servings: original.servings ?? 1 });
     },
     [meals, saveMeal],
   );
@@ -448,9 +456,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const foodsById = useMemo(() => new Map(foods.map((f) => [f.id, f])), [foods]);
 
   const logMeal: AppData["logMeal"] = useCallback(
-    async ({ meal, date, mealType }) => {
+    async ({ meal, date, mealType, servingsToLog = 1 }) => {
       const u = requireUser();
-      const created = expandMealToEntries(meal, foodsById, { userId: u.id, date, mealType });
+      const created = expandMealToEntries(meal, foodsById, { userId: u.id, date, mealType }, servingsToLog);
       await persistEntries(created);
       return created;
     },
@@ -461,7 +469,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     async (entryId, patch) => {
       const current = entries.find((e) => e.id === entryId);
       if (!current) return;
-      await persistEntries([applyEntryPatch(current, patch)]);
+      const changed = applyEntryPatch(current, patch);
+      // Moving one ingredient to a different section detaches it from the original meal group.
+      if (patch.mealType && patch.mealType !== current.mealType) changed.mealGroup = undefined;
+      await persistEntries([changed]);
     },
     [entries, persistEntries],
   );
@@ -474,6 +485,38 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         setEntries((list) => list.filter((e) => e.id !== entryId));
       }),
     [backend, requireUser],
+  );
+
+  const removeEntries = useCallback(
+    (entryIds: ID[]) =>
+      withReport(async () => {
+        if (!entryIds.length) return;
+        const u = requireUser();
+        await backend().data.deleteEntries(u.id, entryIds);
+        const removed = new Set(entryIds);
+        setEntries((list) => list.filter((entry) => !removed.has(entry.id)));
+      }),
+    [backend, requireUser],
+  );
+
+  const updateLoggedMeal = useCallback(
+    (groupId: ID, servings: number, mealType: MealType) =>
+      withReport(async () => {
+        const groupEntries = entries.filter((entry) => entry.mealGroup?.id === groupId);
+        if (!groupEntries.length) throw new Error("Logged meal not found.");
+        await persistEntries(resizeLoggedMeal(groupEntries, servings, mealType));
+      }),
+    [entries, persistEntries],
+  );
+
+  const removeLoggedMeal = useCallback(
+    async (groupId: ID) => {
+      const original = entries.filter((entry) => entry.mealGroup?.id === groupId);
+      if (!original.length) return [];
+      await removeEntries(original.map((entry) => entry.id));
+      return original;
+    },
+    [entries, removeEntries],
   );
 
   const restoreEntries = useCallback(async (list: DiaryEntry[]) => persistEntries(list), [persistEntries]);
@@ -565,6 +608,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     logMeal,
     editEntry,
     removeEntry,
+    removeEntries,
+    updateLoggedMeal,
+    removeLoggedMeal,
     restoreEntries,
     copyToDate,
     importBackup,

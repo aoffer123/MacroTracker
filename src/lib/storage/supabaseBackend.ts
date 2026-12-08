@@ -50,6 +50,7 @@ interface MealRow {
   user_id: string;
   name: string;
   items: MealItem[];
+  servings: number;
   created_at: string;
   updated_at: string;
 }
@@ -64,6 +65,10 @@ interface EntryRow {
   unit: string;
   nutrition: Nutrition;
   created_at: string;
+  meal_group_id: string | null;
+  meal_name: string | null;
+  meal_servings: number | null;
+  source_meal_id: string | null;
 }
 
 // ---------- Mapping ----------
@@ -109,8 +114,8 @@ const fromFood = (f: Food): FoodRow => ({
   updated_at: f.updatedAt,
 });
 
-const toMeal = (r: MealRow): Meal => ({ id: r.id, userId: r.user_id, name: r.name, items: r.items ?? [], createdAt: r.created_at, updatedAt: r.updated_at });
-const fromMeal = (m: Meal): MealRow => ({ id: m.id, user_id: m.userId, name: m.name, items: m.items, created_at: m.createdAt, updated_at: m.updatedAt });
+const toMeal = (r: MealRow): Meal => ({ id: r.id, userId: r.user_id, name: r.name, items: r.items ?? [], servings: r.servings ?? 1, createdAt: r.created_at, updatedAt: r.updated_at });
+const fromMeal = (m: Meal): MealRow => ({ id: m.id, user_id: m.userId, name: m.name, items: m.items, servings: m.servings ?? 1, created_at: m.createdAt, updated_at: m.updatedAt });
 
 const toEntry = (r: EntryRow): DiaryEntry => ({
   id: r.id,
@@ -123,6 +128,9 @@ const toEntry = (r: EntryRow): DiaryEntry => ({
   unit: r.unit,
   nutrition: r.nutrition,
   createdAt: r.created_at,
+  mealGroup: r.meal_group_id && r.meal_name && r.meal_servings && r.meal_servings > 0
+    ? { id: r.meal_group_id, name: r.meal_name, servings: r.meal_servings, sourceMealId: r.source_meal_id }
+    : undefined,
 });
 const fromEntry = (e: DiaryEntry): EntryRow => ({
   id: e.id,
@@ -135,6 +143,10 @@ const fromEntry = (e: DiaryEntry): EntryRow => ({
   unit: e.unit,
   nutrition: e.nutrition,
   created_at: e.createdAt,
+  meal_group_id: e.mealGroup?.id ?? null,
+  meal_name: e.mealGroup?.name ?? null,
+  meal_servings: e.mealGroup?.servings ?? null,
+  source_meal_id: e.mealGroup?.sourceMealId ?? null,
 });
 
 const toMacroQuizRecord = (r: MacroQuizRow): MacroQuizRecord => ({
@@ -406,5 +418,11 @@ export class SupabaseBackend implements DataRepository, CloudAuth {
   }
   async deleteEntry(userId: ID, entryId: ID): Promise<void> {
     await this.remove("entries", userId, entryId);
+  }
+  async deleteEntries(userId: ID, entryIds: ID[]): Promise<void> {
+    for (let i = 0; i < entryIds.length; i += 200) {
+      const { error } = await this.client.from("entries").delete().eq("user_id", userId).in("id", entryIds.slice(i, i + 200));
+      if (error) throw friendly(error);
+    }
   }
 }
